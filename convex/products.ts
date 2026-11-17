@@ -5,6 +5,7 @@ import { ConvexError, v } from "convex/values";
 import { paginationOptsValidator } from "convex/server";
 import { productStatus } from "./lib/validators";
 import { rankByFuzzyMatches } from "./lib/search";
+import { fullListFetchLimit, normalizeOffsetArgs, slicePage } from "./lib/offsetPagination";
 import { resolveUniqueSlug } from "./lib/iaSlugs";
 import type { Doc, Id } from "./_generated/dataModel";
 import {
@@ -1151,7 +1152,7 @@ export const listPublishedPaginated = query({
     if (categoryScopeIds.length > 1) {
       const offset = readScopeOffset(args.paginationOpts.cursor);
       const requestedLimit = args.paginationOpts.numItems;
-      const fetchLimit = Math.min(offset + requestedLimit + 20, 1000);
+      const fetchLimit = fullListFetchLimit();
       let products = await listActiveProductsByPrimaryCategories(
         ctx,
         categoryScopeIds,
@@ -1202,7 +1203,7 @@ export const listPublishedPaginated = query({
       const settings = await getVariantSettings(ctx);
       const page = await resolveVariantOverrides(
         ctx,
-        sortPublishedProducts(products, sortBy).slice(offset, offset + requestedLimit),
+        slicePage(sortPublishedProducts(products, sortBy), offset, requestedLimit),
         settings,
       );
       const isDone = offset + requestedLimit >= products.length;
@@ -1326,17 +1327,15 @@ export const listPublishedWithOffset = query({
     attributeTermIds: v.optional(v.array(v.array(v.id("attributeTerms")))),
   },
   handler: async (ctx, args) => {
-    const limit = Math.min(args.limit ?? 12, 50);
-    const offset = args.offset ?? 0;
+    const { limit, offset } = normalizeOffsetArgs(args);
     const sortBy = args.sortBy ?? "newest";
     const categoryScopeIds = await resolveProductCategoryScopeIds(ctx, args.categoryId);
 
     let products: Doc<"products">[] = [];
     const hasAttributeFilter = args.attributeTermIds && args.attributeTermIds.length > 0;
-    const fetchLimit = (hasAttributeFilter || args.minPrice !== undefined || args.maxPrice !== undefined) ? 1000 : offset + limit + 10;
+    const fetchLimit = fullListFetchLimit();
 
     if (args.search?.trim()) {
-      const fetchLimit = Math.min(offset + limit + 20, 500);
       products = await searchActiveProductsByNameOrSku(ctx, {
         categoryIds: categoryScopeIds.length > 0 ? categoryScopeIds : undefined,
         productTypeId: args.productTypeId,
@@ -1451,7 +1450,7 @@ export const listPublishedWithOffset = query({
       }
     }
 
-    return products.slice(offset, offset + limit);
+    return slicePage(products, offset, limit);
   },
   returns: v.array(productDoc),
 });

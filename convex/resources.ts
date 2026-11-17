@@ -4,6 +4,7 @@ import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { contentStatus } from "./lib/validators";
 import { rankByFuzzyMatches } from "./lib/search";
+import { fullListFetchLimit, normalizeOffsetArgs, slicePage } from "./lib/offsetPagination";
 import { resolveUniqueSlug } from "./lib/iaSlugs";
 import {
   isBrokenStorageBackedUrl,
@@ -374,10 +375,9 @@ export const listPublishedWithOffset = query({
     sortBy: v.optional(sortByValidator),
   },
   handler: async (ctx, args) => {
-    const limit = Math.min(args.limit ?? 12, 50);
-    const offset = args.offset ?? 0;
+    const { limit, offset } = normalizeOffsetArgs(args);
     const sortBy = args.sortBy ?? "newest";
-    const fetchLimit = offset + limit + 20;
+    const fetchLimit = fullListFetchLimit();
     const filter = await listFilterResourceIds(ctx, args.valueId, args.valueIds);
     let resources: Doc<"resources">[] = [];
 
@@ -435,7 +435,7 @@ export const listPublishedWithOffset = query({
       sortResources(resources, sortBy);
     }
 
-    return resources.slice(offset, offset + limit).map(toPublicResource);
+    return slicePage(resources, offset, limit).map(toPublicResource);
   },
   returns: v.array(publicResourceDoc),
 });

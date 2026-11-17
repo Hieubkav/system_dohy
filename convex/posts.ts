@@ -5,6 +5,7 @@ import { v } from "convex/values";
 import { paginationOptsValidator } from "convex/server";
 import { contentStatus } from "./lib/validators";
 import { rankByFuzzyMatches } from "./lib/search";
+import { fullListFetchLimit, normalizeOffsetArgs, slicePage } from "./lib/offsetPagination";
 import { countPublishedPosts, recordPostAggregates } from "./lib/aggregates/publicContent";
 import { requireAdminPermission } from "./lib/permissions";
 import * as PostsModel from "./model/posts";
@@ -601,14 +602,13 @@ export const listPublishedWithOffset = query({
     )),
   },
   handler: async (ctx, args) => {
-    const limit = Math.min(args.limit ?? 12, 50);
-    const offset = args.offset ?? 0;
+    const { limit, offset } = normalizeOffsetArgs(args);
     const sortBy = args.sortBy ?? "newest";
-    
+
     let posts: Doc<"posts">[] = [];
-    
-    // Fetch more than needed to handle offset (Convex doesn't have native offset)
-    const fetchLimit = offset + limit + 10;
+
+    // SSOT: fetch đủ toàn bộ subset trước khi sort tay, rồi mới slice theo offset.
+    const fetchLimit = fullListFetchLimit();
     
     if (args.search?.trim()) {
       const searchLower = args.search.toLowerCase().trim();
@@ -674,7 +674,7 @@ export const listPublishedWithOffset = query({
     }
     
     // Apply offset and limit
-    return posts.slice(offset, offset + limit);
+    return slicePage(posts, offset, limit);
   },
   returns: v.array(postDoc),
 });

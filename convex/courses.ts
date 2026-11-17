@@ -4,6 +4,7 @@ import { v } from "convex/values";
 import { paginationOptsValidator } from "convex/server";
 import { contentStatus } from "./lib/validators";
 import { rankByFuzzyMatches } from "./lib/search";
+import { fullListFetchLimit, normalizeOffsetArgs, slicePage } from "./lib/offsetPagination";
 import * as CoursesModel from "./model/courses";
 import type { Doc, Id } from "./_generated/dataModel";
 import {
@@ -487,10 +488,9 @@ export const listPublishedWithOffset = query({
     )),
   },
   handler: async (ctx, args) => {
-    const limit = Math.min(args.limit ?? 12, 50);
-    const offset = args.offset ?? 0;
+    const { limit, offset } = normalizeOffsetArgs(args);
     const sortBy = args.sortBy ?? "newest";
-    const fetchLimit = offset + limit + 10;
+    const fetchLimit = fullListFetchLimit();
     let courses: Doc<"courses">[] = [];
 
     const filterCourseIdsSet = new Set<string>();
@@ -617,7 +617,7 @@ export const listPublishedWithOffset = query({
       }
     }
 
-    return courses.slice(offset, offset + limit);
+    return slicePage(courses, offset, limit);
   },
   returns: v.array(courseDoc),
 });

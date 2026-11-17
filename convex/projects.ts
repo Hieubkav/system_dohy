@@ -3,6 +3,7 @@ import { v } from "convex/values";
 import { paginationOptsValidator } from "convex/server";
 import { contentStatus } from "./lib/validators";
 import { rankByFuzzyMatches } from "./lib/search";
+import { fullListFetchLimit, normalizeOffsetArgs, slicePage } from "./lib/offsetPagination";
 import * as ProjectsModel from "./model/projects";
 import type { Doc, Id } from "./_generated/dataModel";
 import {
@@ -289,10 +290,9 @@ export const listPublishedWithOffset = query({
     )),
   },
   handler: async (ctx, args) => {
-    const limit = Math.min(args.limit ?? 12, 50);
-    const offset = args.offset ?? 0;
+    const { limit, offset } = normalizeOffsetArgs(args);
     const sortBy = args.sortBy ?? "newest";
-    const fetchLimit = offset + limit + 10;
+    const fetchLimit = fullListFetchLimit();
     let projects: Doc<"projects">[] = [];
 
     if (args.search?.trim()) {
@@ -358,7 +358,7 @@ export const listPublishedWithOffset = query({
       }
     }
 
-    return projects.slice(offset, offset + limit);
+    return slicePage(projects, offset, limit);
   },
   returns: v.array(projectDoc),
 });

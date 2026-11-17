@@ -51,6 +51,7 @@ import type * as lib_helpers from "../lib/helpers.js";
 import type * as lib_iaSlugs from "../lib/iaSlugs.js";
 import type * as lib_moduleConfigSync from "../lib/moduleConfigSync.js";
 import type * as lib_multiCategory from "../lib/multiCategory.js";
+import type * as lib_offsetPagination from "../lib/offsetPagination.js";
 import type * as lib_password from "../lib/password.js";
 import type * as lib_permissions from "../lib/permissions.js";
 import type * as lib_pokemonChampionsDefaults from "../lib/pokemonChampionsDefaults.js";
@@ -168,6 +169,7 @@ declare const fullApi: ApiFromModules<{
   "lib/iaSlugs": typeof lib_iaSlugs;
   "lib/moduleConfigSync": typeof lib_moduleConfigSync;
   "lib/multiCategory": typeof lib_multiCategory;
+  "lib/offsetPagination": typeof lib_offsetPagination;
   "lib/password": typeof lib_password;
   "lib/permissions": typeof lib_permissions;
   "lib/pokemonChampionsDefaults": typeof lib_pokemonChampionsDefaults;

@@ -5,6 +5,7 @@ import { v } from "convex/values";
 import { paginationOptsValidator } from "convex/server";
 import { contentStatus } from "./lib/validators";
 import { rankByFuzzyMatches } from "./lib/search";
+import { fullListFetchLimit, normalizeOffsetArgs, slicePage } from "./lib/offsetPagination";
 import { countPublishedServices, recordServiceAggregates } from "./lib/aggregates/publicContent";
 import { requireAdminPermission } from "./lib/permissions";
 import * as ServicesModel from "./model/services";
@@ -415,12 +416,11 @@ export const listPublishedWithOffset = query({
     )),
   },
   handler: async (ctx, args) => {
-    const limit = Math.min(args.limit ?? 12, 50);
-    const offset = args.offset ?? 0;
+    const { limit, offset } = normalizeOffsetArgs(args);
     const sortBy = args.sortBy ?? "newest";
 
     let services: Doc<"services">[] = [];
-    const fetchLimit = offset + limit + 10;
+    const fetchLimit = fullListFetchLimit();
 
     if (args.search?.trim()) {
       const searchLower = args.search.toLowerCase().trim();
@@ -491,7 +491,7 @@ export const listPublishedWithOffset = query({
       }
     }
 
-    return services.slice(offset, offset + limit);
+    return slicePage(services, offset, limit);
   },
   returns: v.array(serviceDoc),
 });
